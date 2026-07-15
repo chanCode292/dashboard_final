@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeVault Dashboard</title>
+    <!-- Modern Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons Development Script -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen flex">
+
+    <!-- LEFT SIDEBAR NAVIGATION -->
+    <aside class="w-64 bg-white border-r border-slate-200 hidden md:flex flex-col justify-between p-5 sticky top-0 h-screen shrink-0">
+        <div class="space-y-6">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5 px-2">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm shadow-blue-500/30">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-xl tracking-tight text-slate-900">Life<span class="text-blue-600">Vault</span></span>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="space-y-1">
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-blue-50 text-blue-600 font-medium transition-all group">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+                </a>
+                <a href="#" onclick="openFolderView('All', '', 'blue'); return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium transition-all group">
+                    <i data-lucide="files" class="w-5 h-5 text-slate-400 group-hover:text-slate-600"></i> My Documents
+                </a>
+                <a href="#" onclick="openExpirationTracker(); return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium transition-all group">
+                    <i data-lucide="clock" class="w-5 h-5 text-slate-400 group-hover:text-slate-600"></i> Expiration Tracker
+                </a>
+                <!-- Document Organizer (Folders List) -->
+                <div class="pt-3 border-t border-slate-100 mt-3 space-y-1">
+                    <div class="flex items-center justify-between px-3 mb-1.5">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Folders</span>
+                        <button onclick="openManageFoldersModal()" type="button" class="text-slate-400 hover:text-blue-600 transition-colors" title="Manage Folders">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <a href="#" onclick="openFolderView('All', '', 'blue'); return false;" class="flex items-center justify-between px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-all group">
+                        <span class="flex items-center gap-2.5">
+                            <i data-lucide="folder-open" class="w-4 h-4 text-blue-500 shrink-0"></i> All Items
+                        </span>
+                        <span class="text-[10px] font-semibold bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded-md shrink-0">{{ total_docs }}</span>
+                    </a>
+                    {% for cat in form.category.field.queryset %}
+                        <a href="#" onclick="openFolderView('{{ cat.name }}', '{{ cat.id }}', '{{ cat.color|default:'blue' }}'); return false;" class="flex items-center justify-between px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-all group">
+                            <span class="flex items-center gap-2.5 min-w-0">
+                                {% if cat.color == 'emerald' %}
+                                    <i data-lucide="folder" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                                {% elif cat.color == 'amber' %}
+                                    <i data-lucide="folder" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                                {% elif cat.color == 'rose' %}
+                                    <i data-lucide="folder" class="w-4 h-4 text-rose-500 shrink-0"></i>
+                                {% elif cat.color == 'purple' %}
+                                    <i data-lucide="folder" class="w-4 h-4 text-purple-500 shrink-0"></i>
+                                {% elif cat.color == 'indigo' %}
+                                    <i data-lucide="folder" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+                                {% else %}
+                                    <i data-lucide="folder" class="w-4 h-4 text-blue-500 shrink-0"></i>
+                                {% endif %}
+                                <span class="truncate text-slate-700 group-hover:text-slate-900">{{ cat.name }}</span>
+                            </span>
+                            <span class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md shrink-0 sidebar-cat-count" data-catname="{{ cat.name }}">0</span>
+                        </a>
+                    {% endfor %}
+                </div>
+
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium transition-all group">
+                    <i data-lucide="settings" class="w-5 h-5 text-slate-400 group-hover:text-slate-600"></i> Settings
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Logout Menu Section Footer -->
+        <div class="pt-4 border-t border-slate-100">
+            <a href="{% url 'logout' %}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-600 hover:bg-red-50 font-medium transition-all">
+                <i data-lucide="log-out" class="w-5 h-5"></i> Log Out
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN DASHBOARD CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-y-auto max-h-screen">
+
+        <!-- TOP NAVIGATION BAR -->
+        <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-10 shrink-0">
+            <!-- Global Search Bar -->
+            <div class="relative w-full max-w-md hidden sm:block">
+                <button onclick="triggerSearchClick()" type="button" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors p-0.5" title="Search">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </button>
+                <input type="text" id="globalSearchInput" placeholder="Search by name, category, or date..." class="w-full bg-slate-50 pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white text-sm transition-all" oninput="filterDocumentsList(this.value)" onkeydown="if(event.key === 'Enter') { event.preventDefault(); triggerSearchClick(); }">
+            </div>
+            <div class="sm:hidden text-lg font-bold text-slate-900">LifeVault</div>
+
+            <!-- Profile and Notifications Actions -->
+            <div class="flex items-center gap-4">
+                <button class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-50 transition-all relative">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-blue-600 rounded-full"></span>
+                </button>
+                <div class="h-8 w-px bg-slate-200"></div>
+                <div class="flex items-center gap-2.5 cursor-pointer group">
+                    <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-semibold text-sm shadow-sm">
+                        {{ request.user.username|slice:":2"|upper }}
+                    </div>
+                    <span class="text-sm font-medium text-slate-700 group-hover:text-slate-900 hidden sm:block">{{ request.user.username }}</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD CONTAINER BODY -->
+        <main class="p-6 space-y-6 max-w-7xl w-full mx-auto">
+
+            <!-- Django Toast Notification Framework Banner -->
+            {% if messages %}
+                <div class="space-y-3">
+                    {% for message in messages %}
+                        <div class="p-4 rounded-xl border flex items-center gap-3 shadow-sm transition-all {% if message.tags == 'warning' %} bg-amber-50 border-amber-200 text-amber-800 {% else %} bg-emerald-50 border-emerald-200 text-emerald-800 {% endif %}">
+                            <i data-lucide="{% if message.tags == 'warning' %}alert-triangle{% else %}check-circle{% endif %}" class="w-5 h-5 shrink-0"></i>
+                            <span class="text-sm font-medium">{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- WELCOME HEADER -->
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">Welcome back, {{ request.user.username }}!</h1>
+                <p class="text-slate-500 text-sm mt-0.5">Securely access, audit, and track your active personal asset registry.</p>
+            </div>
+
+            <!-- METRIC COUNTER ANALYTIC CARDS GRID -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Total Card -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex items-center justify-between">
+                    <div class="space-y-1">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Vault Items</span>
+                        <h2 class="text-3xl font-bold text-slate-900 tracking-tight">{{ total_docs }}</h2>
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-slate-600"><i data-lucide="layers" class="w-6 h-6"></i></div>
+                </div>
+                <!-- Active Card -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex items-center justify-between">
+                    <div class="space-y-1">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Status</span>
+                        <h2 class="text-3xl font-bold text-emerald-600 tracking-tight">{{ active_count }}</h2>
+                    </div>
+                    <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-100 text-emerald-600"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
+                </div>
+                <!-- Expiring Soon Card -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex items-center justify-between">
+                    <div class="space-y-1">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Expiring Soon</span>
+                        <h2 class="text-3xl font-bold text-amber-500 tracking-tight">{{ expiring_count }}</h2>
+                    </div>
+                    <div class="bg-amber-50 p-3 rounded-xl border border-amber-100 text-amber-500"><i data-lucide="help-circle" class="w-6 h-6"></i></div>
+                </div>
+                <!-- Expired Card -->
+                <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex items-center justify-between">
+                    <div class="space-y-1">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Expired Critical</span>
+                        <h2 class="text-3xl font-bold text-rose-600 tracking-tight">{{ expired_count }}</h2>
+                    </div>
+                    <div class="bg-rose-50 p-3 rounded-xl border border-rose-100 text-rose-600"><i data-lucide="x-circle" class="w-6 h-6"></i></div>
+                </div>
+            </div>
+
+            <!-- TWO COLUMN INTERACTIVE OCR WORKSPACE MODULE -->
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+                <!-- Left Hand Interactive File Picker Drop-Zone (5 Columns) -->
+                <div class="lg:col-span-5 p-6 bg-slate-50/50 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col justify-center">
+                    <h3 class="text-base font-semibold text-slate-900 mb-1 flex items-center gap-2"><i data-lucide="scan-face" class="w-4 h-4 text-blue-600"></i> Smart Document Upload</h3>
+                    <p class="text-xs text-slate-500 mb-4">Upload an image to process real-time structural spatial OCR scans.</p>
+
+                    <form method="post" enctype="multipart/form-data" id="uploadForm" class="space-y-4">
+                        {% csrf_token %}
+                        <!-- Drag & Drop Zone Layout Label Wrapper -->
+                        <label class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-white rounded-2xl p-6 text-center cursor-pointer flex flex-col items-center justify-center gap-2 group transition-all min-h-[180px]">
+                            <div class="bg-blue-50 group-hover:bg-blue-100 p-3 rounded-xl text-blue-600 transition-all">
+                                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                            </div>
+                            <span class="text-sm font-medium text-slate-700">Choose file or drag here</span>
+                            <span class="text-xs text-slate-400">Supports PNG, JPG, JPEG documents</span>
+                            <input type="file" name="file" id="id_file" required onchange="showInputChoiceModal()" class="hidden">
+                        </label>
+                    </form>
+                </div>
+
+                <!-- Right Hand Verification & Modification Input Array Cards (7 Columns) -->
+                <div class="lg:col-span-7 p-6 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <span class="text-sm font-semibold text-slate-900">Verification & Information Panel</span>
+                            <span id="ocrTag" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 flex items-center gap-1"><i data-lucide="cpu" class="w-3 h-3"></i> Idle Engine</span>
+                        </div>
+
+                        <!-- Real-time Status Notification Notice Widget -->
+                        <div id="ocrStatusNotice" style="display:none;" class="p-3.5 text-xs font-medium rounded-xl border border-transparent transition-all"></div>
+
+                        <!-- Manual form data confirmation entries -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Document Metadata Title</label>
+                                <input type="text" form="uploadForm" name="name" id="id_name" placeholder="Auto-fills from file name" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-500 transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Category Designation</label>
+                                <select form="uploadForm" name="category" id="id_category" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-500 transition-all bg-white">
+                                    <option value="">Select Category</option>
+                                    {% for cat in form.category.field.queryset %}
+                                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Auto-Detected Expiration Date</label>
+                            <div class="relative max-w-sm">
+                                <i data-lucide="calendar" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="date" form="uploadForm" name="expiration_date" id="id_expiration_date" class="w-full text-sm border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-none focus:border-blue-500 transition-all">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Confirm and Save Button Trigger -->
+                    <div class="pt-6 border-t border-slate-100 mt-6 flex justify-end">
+                        <button type="submit" form="uploadForm" id="submitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl shadow-sm shadow-blue-500/10 flex items-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i data-lucide="file-check" class="w-4 h-4"></i> Save to Vault
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOWER SECTIONS GRID (Recent Uploads vs Activity Logs) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                <!-- RECENT UPLOADS TABLE LISTING (Full Width) -->
+                <div id="document-table-container" class="lg:col-span-12 bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-semibold text-slate-900 flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i> Recent Uploads</h3>
+                        <a href="#" class="text-xs font-semibold text-blue-600 hover:text-blue-700">View All</a>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-100 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                    <th class="pb-3 font-semibold">Document Name</th>
+                                    <th class="pb-3 font-semibold">Category</th>
+                                    <th class="pb-3 font-semibold">Expiration Date</th>
+                                    <th class="pb-3 font-semibold text-center">Status</th>
+                                    <th class="pb-3 font-semibold text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-50 text-sm">
+                                {% for doc in recent_uploads %}
+                                    <tr class="group hover:bg-slate-50/50 transition-all document-row" data-category="{{ doc.category.name|default:'Uncategorized' }}" data-expiration-date="{{ doc.expiration_date|date:'Y-m-d'|default:'' }}">
+                                        <td class="py-3.5 font-medium text-slate-900 max-w-[200px] truncate">{{ doc.name }}</td>
+                                        <td class="py-3.5">
+                                            {% if doc.category %}
+                                                {% if doc.category.color == 'emerald' %}
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100"><i data-lucide="folder" class="w-3 h-3 text-emerald-500"></i> {{ doc.category.name }}</span>
+                                                {% elif doc.category.color == 'amber' %}
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-100"><i data-lucide="folder" class="w-3 h-3 text-amber-500"></i> {{ doc.category.name }}</span>
+                                                {% elif doc.category.color == 'rose' %}
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full bg-rose-50 text-rose-700 border border-rose-100"><i data-lucide="folder" class="w-3 h-3 text-rose-500"></i> {{ doc.category.name }}</span>
+                                                {% elif doc.category.color == 'purple' %}
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full bg-purple-50 text-purple-700 border border-purple-100"><i data-lucide="folder" class="w-3 h-3 text-purple-500"></i> {{ doc.category.name }}</span>
+                                                {% elif doc.category.color == 'indigo' %}
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100"><i data-lucide="folder" class="w-3 h-3 text-indigo-500"></i> {{ doc.category.name }}</span>
+                                                {% else %}
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full bg-blue-50 text-blue-700 border border-blue-100"><i data-lucide="folder" class="w-3 h-3 text-blue-500"></i> {{ doc.category.name }}</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full bg-slate-50 text-slate-500 border border-slate-100">Uncategorized</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="py-3.5 text-slate-500 font-medium">{{ doc.expiration_date|default:"Manual Input Needed" }}</td>
+                                        <td class="py-3.5 text-center">
+                                            {% if doc.status == 'ACTIVE' %}
+                                                <span class="inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">Active</span>
+                                            {% elif doc.status == 'EXPIRING' %}
+                                                <span class="inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-100">Expiring</span>
+                                            {% else %}
+                                                <span class="inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full bg-rose-50 text-rose-700 border border-rose-100">Expired</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="py-3.5 text-right">
+                                            <div class="flex items-center justify-end gap-2">
+                                                {% if doc.file %}
+                                                    <a href="{{ doc.file.url }}" target="_blank" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-blue-600 bg-slate-50 group-hover:bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 transition-all" title="View Document">
+                                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> View
+                                                    </a>
+                                                {% endif %}
+                                                <button type="button" onclick="openEditModal('{{ doc.id }}')" class="inline-flex items-center text-slate-500 hover:text-amber-600 bg-slate-50 group-hover:bg-white border border-slate-200 rounded-lg p-1.5 transition-all" title="Edit Document">
+                                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                                <button type="button" onclick="openDeleteModal('{{ doc.id }}', '{{ doc.name|escapejs }}')" class="inline-flex items-center text-slate-500 hover:text-rose-600 bg-slate-50 group-hover:bg-white border border-slate-200 rounded-lg p-1.5 transition-all" title="Delete Document">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="py-8 text-center text-slate-400 text-sm">No items uploaded to your vault yet.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- INPUT METHOD CHOICE MODAL -->
+    <div id="choiceModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <!-- Modal Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-6 transform scale-95 transition-all duration-300 relative" id="choiceModalCard">
+            <!-- Close Button -->
+            <button type="button" onclick="cancelModalChoice()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 rounded-lg p-1 hover:bg-slate-100 transition-all">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Header Info -->
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                    <i data-lucide="scan-face" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900">Import Details</h3>
+                    <p class="text-xs text-slate-500">How would you like to input this document's details?</p>
+                </div>
+            </div>
+
+            <!-- Choice Grid -->
+            <div class="space-y-3">
+                <!-- Option 1: OCR -->
+                <div onclick="selectOcrOption()" class="border-2 border-slate-100 hover:border-blue-500 hover:bg-blue-50/20 p-4 rounded-xl cursor-pointer transition-all flex items-start gap-3 group">
+                    <div class="bg-blue-50 text-blue-600 p-2 rounded-lg group-hover:bg-blue-100 shrink-0">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-sm text-slate-900">Scan with OCR (Auto-Detect)</h4>
+                        <p class="text-xs text-slate-500 mt-0.5">Let AI scan the document to auto-detect its name, category, and expiration date.</p>
+                    </div>
+                </div>
+
+                <!-- Option 2: Manual -->
+                <div onclick="selectManualOption()" class="border-2 border-slate-100 hover:border-slate-400 hover:bg-slate-50 p-4 rounded-xl cursor-pointer transition-all flex items-start gap-3 group">
+                    <div class="bg-slate-100 text-slate-600 p-2 rounded-lg group-hover:bg-slate-200 shrink-0">
+                        <i data-lucide="keyboard" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-sm text-slate-900">Manual Typing</h4>
+                        <p class="text-xs text-slate-500 mt-0.5">Skip scanning and type all document information manually.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action buttons / cancel -->
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="cancelModalChoice()" class="px-4 py-2 border border-slate-200 text-slate-600 font-medium text-sm rounded-xl hover:bg-slate-50 transition-all">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT DOCUMENT MODAL -->
+    <div id="editModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-5 transform scale-95 transition-all duration-300 relative" id="editModalCard">
+            <!-- Close Button -->
+            <button type="button" onclick="closeEditModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 rounded-lg p-1 hover:bg-slate-100 transition-all">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Header -->
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-50 text-amber-600 p-2.5 rounded-xl">
+                    <i data-lucide="pencil" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900">Edit Document</h3>
+                    <p class="text-xs text-slate-500">Update metadata or replace the document file.</p>
+                </div>
+            </div>
+
+            <!-- Form -->
+            <form id="editForm" method="post" enctype="multipart/form-data" class="space-y-4">
+                {% csrf_token %}
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Document Title</label>
+                    <input type="text" name="name" id="edit_name" required class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-500 transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Category</label>
+                    <select name="category" id="edit_category" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-500 transition-all bg-white">
+                        <option value="">Select Category</option>
+                        {% for cat in form.category.field.queryset %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Expiration Date</label>
+                    <input type="date" name="expiration_date" id="edit_expiration_date" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-blue-500 transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Replace File (Reupload)</label>
+                    <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex items-center justify-between gap-3">
+                        <span class="text-xs text-slate-500 truncate max-w-[200px]" id="current_file_label">No file replacement selected</span>
+                        <label class="bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer hover:bg-slate-50 transition-all shrink-0">
+                            Choose File
+                            <input type="file" name="file" id="edit_file" class="hidden" onchange="updateEditFileLabel()">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Footer / Buttons -->
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 border border-slate-200 text-slate-600 font-medium text-sm rounded-xl hover:bg-slate-50 transition-all">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-4 py-2 rounded-xl shadow-sm transition-all">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DELETE CONFIRMATION MODAL -->
+    <div id="deleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-5 transform scale-95 transition-all duration-300 relative" id="deleteModalCard">
+            <!-- Header -->
+            <div class="flex items-center gap-3">
+                <div class="bg-rose-50 text-rose-600 p-2.5 rounded-xl">
+                    <i data-lucide="trash-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900">Delete Document</h3>
+                    <p class="text-xs text-slate-500">This action cannot be undone.</p>
+                </div>
+            </div>
+
+            <p class="text-sm text-slate-600">
+                Are you sure you want to delete <span class="font-bold text-slate-900" id="delete_doc_name">this document</span> from your vault?
+            </p>
+
+            <form id="deleteForm" method="post" class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                {% csrf_token %}
+                <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 border border-slate-200 text-slate-600 font-medium text-sm rounded-xl hover:bg-slate-50 transition-all">
+                    Cancel
+                </button>
+                <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-medium text-sm px-4 py-2 rounded-xl shadow-sm transition-all">
+                    Delete
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- FOLDER VIEW MODAL -->
+    <div id="folderViewModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-2xl w-full p-6 space-y-5 transform scale-95 transition-all duration-300 relative" id="folderViewModalCard">
+            <!-- Close Button -->
+            <button type="button" onclick="closeFolderViewModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 rounded-lg p-1 hover:bg-slate-100 transition-all">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="folder_modal_icon_container" class="bg-blue-50 text-blue-600 p-2.5 rounded-xl shrink-0">
+                        <i data-lucide="folder-open" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-lg text-slate-900 truncate max-w-[200px]" id="folder_modal_title">Folder Name</h3>
+                            <!-- Inline rename/delete controls for custom folders -->
+                            <div id="folder_modal_actions" class="flex items-center gap-1 shrink-0">
+                                <button onclick="triggerFolderRename()" type="button" class="text-slate-400 hover:text-amber-600 p-1 rounded-md hover:bg-slate-50 transition-all" title="Rename Folder">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="triggerFolderDelete()" type="button" class="text-slate-400 hover:text-rose-600 p-1 rounded-md hover:bg-rose-50 transition-all" title="Delete Folder">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500" id="folder_modal_subtitle">Viewing documents in this folder.</p>
+                    </div>
+                </div>
+                <!-- Action to upload directly to this category -->
+                <button type="button" onclick="uploadDirectlyToFolder()" class="bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs px-3.5 py-2 rounded-xl shadow-sm transition-all flex items-center gap-1.5">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Document
+                </button>
+            </div>
+
+            <!-- Documents List Container -->
+            <div class="max-h-[300px] overflow-y-auto pr-1 space-y-3" id="folder_documents_list">
+                <!-- Dynamic Content -->
+            </div>
+
+            <!-- Footer / Close -->
+            <div class="flex justify-end pt-4 border-t border-slate-100">
+                <button type="button" onclick="closeFolderViewModal()" class="px-5 py-2.5 bg-slate-100 text-slate-700 font-medium text-sm rounded-xl hover:bg-slate-200 transition-all">
+                    Close Folder
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MANAGE FOLDERS MODAL -->
+    <div id="manageFoldersModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 space-y-6 transform scale-95 transition-all duration-300 relative" id="manageFoldersModalCard">
+            <!-- Close Button -->
+            <button type="button" onclick="closeManageFoldersModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 rounded-lg p-1 hover:bg-slate-100 transition-all">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Header -->
+            <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                <div class="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                    <i data-lucide="folder-heart" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900">Manage Folders</h3>
+                    <p class="text-xs text-slate-500">Create, customize, and edit your personal folders.</p>
+                </div>
+            </div>
+
+            <!-- Add Folder Section -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Create New Folder</h4>
+                <form action="{% url 'manage_categories' %}" method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add">
+                    <div class="sm:col-span-2 space-y-2">
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Folder Name</label>
+                        <input type="text" name="name" required placeholder="e.g. Health, Tax, Real Estate" class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500 bg-white transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Color Style</label>
+                        <select name="color" class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-500 bg-white transition-all">
+                            <option value="blue">Blue</option>
+                            <option value="emerald">Green</option>
+                            <option value="amber">Yellow</option>
+                            <option value="rose">Red</option>
+                            <option value="purple">Purple</option>
+                            <option value="indigo">Indigo</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3 flex justify-end">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-4 py-2 rounded-lg shadow-sm transition-all flex items-center gap-1">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Create Folder
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Existing Folders Edit/Delete List -->
+            <div class="space-y-3">
+                <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Your Folders</h4>
+                <div class="max-h-[220px] overflow-y-auto pr-1 space-y-2.5">
+                    {% for cat in form.category.field.queryset %}
+                        <div class="border border-slate-200 rounded-xl p-3 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
+                            <!-- Edit Form -->
+                            <form action="{% url 'manage_categories' %}" method="post" id="edit-cat-form-{{ cat.id }}" class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="edit">
+                                <input type="hidden" name="category_id" value="{{ cat.id }}">
+                                <div class="sm:col-span-2">
+                                    <input type="text" name="name" value="{{ cat.name }}" required class="w-full text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500 transition-all font-semibold text-slate-800">
+                                </div>
+                                <div>
+                                    <select name="color" class="w-full text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue-500 bg-white transition-all">
+                                        <option value="blue" {% if cat.color == 'blue' %}selected{% endif %}>Blue</option>
+                                        <option value="emerald" {% if cat.color == 'emerald' %}selected{% endif %}>Green</option>
+                                        <option value="amber" {% if cat.color == 'amber' %}selected{% endif %}>Yellow</option>
+                                        <option value="rose" {% if cat.color == 'rose' %}selected{% endif %}>Red</option>
+                                        <option value="purple" {% if cat.color == 'purple' %}selected{% endif %}>Purple</option>
+                                        <option value="indigo" {% if cat.color == 'indigo' %}selected{% endif %}>Indigo</option>
+                                    </select>
+                                </div>
+                            </form>
+                            <!-- Actions -->
+                            <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                                <button type="submit" form="edit-cat-form-{{ cat.id }}" class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 hover:bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 transition-all" title="Save Folder Changes">
+                                    Save
+                                </button>
+                                <form action="{% url 'manage_categories' %}" method="post" onsubmit="return confirm('Are you sure you want to delete this folder? All associated documents will become Uncategorized.');" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="category_id" value="{{ cat.id }}">
+                                    <button type="submit" class="inline-flex items-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg p-1.5 transition-all" title="Delete Folder">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="text-xs text-slate-400 text-center py-6">You have not created any folders yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="flex justify-end pt-4 border-t border-slate-100">
+                <button type="button" onclick="closeManageFoldersModal()" class="px-4 py-2 bg-slate-100 text-slate-600 font-medium text-sm rounded-xl hover:bg-slate-200 transition-all">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXPIRATION TRACKER MODAL -->
+    <div id="expirationTrackerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-2xl w-full p-6 space-y-5 transform scale-95 transition-all duration-300 relative" id="expirationTrackerModalCard">
+            <!-- Close Button -->
+            <button type="button" onclick="closeExpirationTrackerModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 rounded-lg p-1 hover:bg-slate-100 transition-all">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Header -->
+            <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                <div class="bg-blue-50 text-blue-600 p-2.5 rounded-xl">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900">Expiration Tracker</h3>
+                    <p class="text-xs text-slate-500">Track and sync document expiration schedules.</p>
+                </div>
+            </div>
+
+            <!-- Expiration Items List -->
+            <div class="max-h-[350px] overflow-y-auto pr-1 space-y-3" id="expiration_tracker_list">
+                <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Footer -->
+            <div class="flex justify-between items-center pt-4 border-t border-slate-100">
+                <span class="text-xs text-slate-400">Sync reminders to keep your vault updated.</span>
+                <button type="button" onclick="closeExpirationTrackerModal()" class="px-5 py-2.5 bg-slate-100 text-slate-700 font-medium text-sm rounded-xl hover:bg-slate-200 transition-all">
+                    Close Tracker
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toastNotificationContainer" class="fixed top-6 right-6 z-50 pointer-events-none space-y-3">
+        <!-- Toast alerts dynamically created here -->
+    </div>
+
+    <!-- ASYNCHRONOUS ENGINE AJAX DRIVER SCRIPT -->
+    <script>
+    function triggerOcrScan() {
+        const fileInput = document.getElementById('id_file');
+        const nameInput = document.getElementById('id_name');
+        const categorySelect = document.getElementById('id_category');
+        const dateInput = document.getElementById('id_expiration_date');
+        const statusNotice = document.getElementById('ocrStatusNotice');
+        const submitBtn = document.getElementById('submitBtn');
+        const ocrTag = document.getElementById('ocrTag');
+
+        if (!fileInput.files || fileInput.files.length === 0) return;
+
+        // Transition UI state into processing/loading
+        ocrTag.innerHTML = `<i data-lucide="loader" class="w-3 h-3 animate-spin"></i> Processing...`;
+        ocrTag.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 flex items-center gap-1";
+        lucide.createIcons(); // Force refresh vector icons
+
+        statusNotice.style.display = 'block';
+        statusNotice.className = "p-3.5 text-xs font-medium rounded-xl border bg-slate-50 border-slate-200 text-slate-600 flex items-center gap-2";
+        statusNotice.innerHTML = `Scanning document matrix structures with EasyOCR... Please wait.`;
+
+        submitBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        // Send file payload over JSON back-channel route
+        fetch('/scan-async/', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            submitBtn.disabled = false;
+
+            if (data.success) {
+                // Assign metadata fields values dynamically
+                if (!nameInput.value) nameInput.value = data.suggested_name;
+                if (data.category_id) categorySelect.value = data.category_id;
+
+                if (data.detected_date) {
+                    dateInput.value = data.detected_date;
+
+                    ocrTag.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 flex items-center gap-1";
+                    ocrTag.innerHTML = `<i data-lucide="check" class="w-3 h-3"></i> Success`;
+
+                    statusNotice.className = "p-3.5 text-xs font-medium rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800";
+                    statusNotice.innerText = `Auto-detection completed! Expiration verified as: ${data.detected_date}. Please double-check details before committing to vault.`;
+                } else {
+                    dateInput.value = "";
+
+                    ocrTag.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-600 flex items-center gap-1";
+                    ocrTag.innerHTML = `<i data-lucide="alert-circle" class="w-3 h-3"></i> Unresolved`;
+
+                    statusNotice.className = "p-3.5 text-xs font-medium rounded-xl border bg-amber-50 border-amber-200 text-amber-800";
+                    statusNotice.innerText = `Scan complete, but expiration patterns were unreadable on this document layout. Please input manually.`;
+                }
+            } else {
+                setScanFailedState(data.error);
+            }
+            lucide.createIcons();
+        })
+        .catch(error => {
+            submitBtn.disabled = false;
+            setScanFailedState("An unexpected error occurred during OCR evaluation.");
+            console.error('Error running OCR view controller request payload:', error);
+            lucide.createIcons();
+        });
+    }
+
+    function setScanFailedState(msg) {
+        const ocrTag = document.getElementById('ocrTag');
+        const statusNotice = document.getElementById('ocrStatusNotice');
+
+        ocrTag.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 flex items-center gap-1";
+        ocrTag.innerHTML = `<i data-lucide="x" class="w-3 h-3"></i> Failed`;
+
+        statusNotice.className = "p-3.5 text-xs font-medium rounded-xl border bg-rose-50 border-rose-200 text-rose-800";
+        statusNotice.innerText = msg || `A processing exception interrupted the live document evaluator module pipeline.`;
+    }
+
+    function showInputChoiceModal() {
+        const fileInput = document.getElementById('id_file');
+        if (!fileInput.files || fileInput.files.length === 0) return;
+
+        const modal = document.getElementById('choiceModal');
+        const card = document.getElementById('choiceModalCard');
+        
+        // Show modal with transition
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-100', 'pointer-events-auto');
+        card.classList.remove('scale-95');
+        card.classList.add('scale-100');
+        
+        lucide.createIcons();
+    }
+
+    function hideInputChoiceModal() {
+        const modal = document.getElementById('choiceModal');
+        const card = document.getElementById('choiceModalCard');
+        
+        modal.classList.remove('opacity-100', 'pointer-events-auto');
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        card.classList.remove('scale-100');
+        card.classList.add('scale-95');
+    }
+
+    function cancelModalChoice() {
+        // Reset file selection
+        const fileInput = document.getElementById('id_file');
+        fileInput.value = '';
+        hideInputChoiceModal();
+    }
+
+    function selectOcrOption() {
+        hideInputChoiceModal();
+        triggerOcrScan(); // Runs the actual OCR flow
+    }
+
+    function selectManualOption() {
+        hideInputChoiceModal();
+        
+        // Execute manual setup flow
+        const fileInput = document.getElementById('id_file');
+        const nameInput = document.getElementById('id_name');
+        const statusNotice = document.getElementById('ocrStatusNotice');
+        const submitBtn = document.getElementById('submitBtn');
+        const ocrTag = document.getElementById('ocrTag');
+
+        if (!fileInput.files || fileInput.files.length === 0) return;
+
+        // Extract filename without extension
+        const fileName = fileInput.files[0].name;
+        const baseName = fileName.substring(0, fileName.lastIndexOf('.')) || fileName;
+        
+        if (!nameInput.value) {
+            nameInput.value = baseName;
+        }
+
+        // Set UI to Manual Entry state
+        ocrTag.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 flex items-center gap-1";
+        ocrTag.innerHTML = `<i data-lucide="keyboard" class="w-3 h-3"></i> Manual Input`;
+        
+        statusNotice.style.display = 'block';
+        statusNotice.className = "p-3.5 text-xs font-medium rounded-xl border bg-slate-50 border-slate-200 text-slate-600";
+        statusNotice.innerText = "Manual entry mode selected. Please fill in the details below and save.";
+        
+        submitBtn.disabled = false;
+        lucide.createIcons();
+    }
+
+    function initOrganizer() {
+        const rows = document.querySelectorAll('.document-row');
+        const counts = {};
+        
+        rows.forEach(row => {
+            const cat = row.dataset.category;
+            if (cat) {
+                counts[cat] = (counts[cat] || 0) + 1;
+            }
+        });
+        
+        const countLabels = document.querySelectorAll('.category-count');
+        countLabels.forEach(label => {
+            const catName = label.dataset.catname;
+            const count = counts[catName] || 0;
+            label.innerText = `${count} item${count !== 1 ? 's' : ''}`;
+        });
+
+        const sidebarLabels = document.querySelectorAll('.sidebar-cat-count');
+        sidebarLabels.forEach(label => {
+            const catName = label.dataset.catname;
+            const count = counts[catName] || 0;
+            label.innerText = count;
+        });
+    }
+
+    function filterByCategory(categoryName) {
+        const folders = document.querySelectorAll('.folder-btn');
+        folders.forEach(f => {
+            f.classList.remove('border-blue-500', 'bg-blue-50/30');
+            f.classList.add('border-slate-200', 'bg-white');
+            
+            const icon = f.querySelector('[data-lucide]');
+            if (icon && f.id !== 'folder-All') {
+                icon.className = icon.className.replace('text-blue-600', 'text-slate-400').replace('text-blue-500', 'text-slate-400');
+            }
+        });
+        
+        const activeFolder = document.getElementById(`folder-${categoryName}`);
+        if (activeFolder) {
+            activeFolder.classList.remove('border-slate-200', 'bg-white');
+            activeFolder.classList.add('border-blue-500', 'bg-blue-50/30');
+        }
+
+        const rows = document.querySelectorAll('.document-row');
+        let visibleCount = 0;
+        rows.forEach(row => {
+            if (categoryName === 'All' || row.dataset.category === categoryName) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        let emptyMsgRow = document.getElementById('empty-filter-row');
+        if (visibleCount === 0) {
+            if (!emptyMsgRow) {
+                const tbody = document.querySelector('table tbody');
+                emptyMsgRow = document.createElement('tr');
+                emptyMsgRow.id = 'empty-filter-row';
+                emptyMsgRow.innerHTML = `
+                    <td colspan="4" class="py-8 text-center text-slate-400 text-sm">No items in this category.</td>
+                `;
+                tbody.appendChild(emptyMsgRow);
+            } else {
+                emptyMsgRow.style.display = '';
+            }
+        } else if (emptyMsgRow) {
+            emptyMsgRow.style.display = 'none';
+        }
+    }
+    // ================== EDIT MODAL FUNCTIONS ==================
+    function openEditModal(docId) {
+        fetch(`/edit/${docId}/`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('edit_name').value = data.name;
+            document.getElementById('edit_category').value = data.category_id;
+            document.getElementById('edit_expiration_date').value = data.expiration_date;
+            document.getElementById('current_file_label').innerText = "Keep current file";
+            document.getElementById('current_file_label').className = "text-xs text-slate-500 truncate max-w-[200px]";
+            
+            const form = document.getElementById('editForm');
+            form.action = `/edit/${docId}/`;
+
+            const modal = document.getElementById('editModal');
+            const card = document.getElementById('editModalCard');
+            
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+            
+            lucide.createIcons();
+        })
+        .catch(error => {
+            console.error('Error fetching document details:', error);
+        });
+    }
+
+    function closeEditModal() {
+        const modal = document.getElementById('editModal');
+        const card = document.getElementById('editModalCard');
+        
+        modal.classList.remove('opacity-100', 'pointer-events-auto');
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        card.classList.remove('scale-100');
+        card.classList.add('scale-95');
+    }
+
+    function updateEditFileLabel() {
+        const fileInput = document.getElementById('edit_file');
+        const label = document.getElementById('current_file_label');
+        if (fileInput.files && fileInput.files.length > 0) {
+            label.innerText = fileInput.files[0].name;
+            label.className = "text-xs font-semibold text-emerald-600 truncate max-w-[200px]";
+        } else {
+            label.innerText = "Keep current file";
+            label.className = "text-xs text-slate-500 truncate max-w-[200px]";
+        }
+    }
+
+    // ================== DELETE MODAL FUNCTIONS ==================
+    function openDeleteModal(docId, docName) {
+        document.getElementById('delete_doc_name').innerText = `'${docName}'`;
+        const form = document.getElementById('deleteForm');
+        form.action = `/delete/${docId}/`;
+
+        const modal = document.getElementById('deleteModal');
+        const card = document.getElementById('deleteModalCard');
+        
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-100', 'pointer-events-auto');
+        card.classList.remove('scale-95');
+        card.classList.add('scale-100');
+        
+        lucide.createIcons();
+    }
+
+    function closeDeleteModal() {
+        const modal = document.getElementById('deleteModal');
+        const card = document.getElementById('deleteModalCard');
+        
+        modal.classList.remove('opacity-100', 'pointer-events-auto');
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        card.classList.remove('scale-100');
+        card.classList.add('scale-95');
+    }
+
+    // ================== FOLDER VIEW MODAL FUNCTIONS ==================
+    let currentOpenFolderCategory = "";
+    let currentOpenFolderCategoryId = "";
+
+    function openFolderView(categoryName, categoryId, categoryColor) {
+        currentOpenFolderCategory = categoryName;
+        currentOpenFolderCategoryId = categoryId;
+        
+        document.getElementById('folder_modal_title').innerText = categoryName === 'All' ? 'All Items' : categoryName;
+        
+        const actionsDiv = document.getElementById('folder_modal_actions');
+        if (categoryName === 'All') {
+            actionsDiv.style.display = 'none';
+        } else {
+            actionsDiv.style.display = 'flex';
+        }
+        
+        const iconContainer = document.getElementById('folder_modal_icon_container');
+        iconContainer.className = `p-2.5 rounded-xl shrink-0`;
+        if (categoryColor === 'emerald') {
+            iconContainer.classList.add('bg-emerald-50', 'text-emerald-600');
+        } else if (categoryColor === 'amber') {
+            iconContainer.classList.add('bg-amber-50', 'text-amber-600');
+        } else if (categoryColor === 'rose') {
+            iconContainer.classList.add('bg-rose-50', 'text-rose-600');
+        } else if (categoryColor === 'purple') {
+            iconContainer.classList.add('bg-purple-50', 'text-purple-600');
+        } else if (categoryColor === 'indigo') {
+            iconContainer.classList.add('bg-indigo-50', 'text-indigo-600');
+        } else {
+            iconContainer.classList.add('bg-blue-50', 'text-blue-600');
+        }
+        
+        const listContainer = document.getElementById('folder_documents_list');
+        listContainer.innerHTML = ""; // Clear list
+        
+        const rows = document.querySelectorAll('.document-row');
+        let count = 0;
+        
+        rows.forEach(row => {
+            const cat = row.dataset.category;
+            if (categoryName === 'All' || cat === categoryName) {
+                count++;
+                
+                const docName = row.querySelector('td:nth-child(1)').innerText;
+                const docExpDate = row.querySelector('td:nth-child(3)').innerText;
+                const docStatusHtml = row.querySelector('td:nth-child(4)').innerHTML;
+                
+                const viewBtn = row.querySelector('a[href]');
+                const editBtn = row.querySelector('button[onclick^="openEditModal"]');
+                const deleteBtn = row.querySelector('button[onclick^="openDeleteModal"]');
+                
+                const docId = editBtn ? editBtn.getAttribute('onclick').match(/'([^']+)'/)[1] : "";
+                
+                const docItem = document.createElement('div');
+                docItem.className = "flex items-center justify-between p-3.5 border border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 rounded-xl transition-all gap-4";
+                
+                let viewHtml = "";
+                if (viewBtn) {
+                    const fileUrl = viewBtn.getAttribute('href');
+                    viewHtml = `
+                        <a href="${fileUrl}" target="_blank" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-blue-600 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 transition-all" title="View Document">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i> View
+                        </a>
+                    `;
+                }
+                
+                docItem.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="bg-blue-50 text-blue-500 p-2 rounded-lg shrink-0">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="font-semibold text-sm text-slate-800 truncate max-w-[220px]">${docName}</h4>
+                            <span class="text-[10px] text-slate-400">Expires: ${docExpDate}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <div class="hidden sm:block shrink-0">${docStatusHtml}</div>
+                        ${viewHtml}
+                        <button type="button" onclick="closeFolderViewModal(); setTimeout(() => openEditModal('${docId}'), 150);" class="inline-flex items-center text-slate-500 hover:text-amber-600 bg-white border border-slate-200 rounded-lg p-1.5 transition-all" title="Edit Document">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="closeFolderViewModal(); setTimeout(() => openDeleteModal('${docId}', '${docName.replace(/'/g, "\\'")}'), 150);" class="inline-flex items-center text-slate-500 hover:text-rose-600 bg-white border border-slate-200 rounded-lg p-1.5 transition-all" title="Delete Document">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+                listContainer.appendChild(docItem);
+            }
+        });
+        
+        document.getElementById('folder_modal_subtitle').innerText = `${count} document${count !== 1 ? 's' : ''} inside this folder.`;
+        
+        if (count === 0) {
+            listContainer.innerHTML = `
+                <div class="py-12 text-center text-slate-400 flex flex-col items-center justify-center gap-2">
+                    <i data-lucide="folder-open" class="w-8 h-8 text-slate-300"></i>
+                    <p class="text-sm">No documents in this folder yet.</p>
+                </div>
+            `;
+        }
+
+        const modal = document.getElementById('folderViewModal');
+        const card = document.getElementById('folderViewModalCard');
+        
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-100', 'pointer-events-auto');
+        card.classList.remove('scale-95');
+        card.classList.add('scale-100');
+        
+        lucide.createIcons();
+    }
+
+    function closeFolderViewModal() {
+        const modal = document.getElementById('folderViewModal');
+        const card = document.getElementById('folderViewModalCard');
+        
+        modal.classList.remove('opacity-100', 'pointer-events-auto');
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        card.classList.remove('scale-100');
+        card.classList.add('scale-95');
+    }
+
+    function uploadDirectlyToFolder() {
+        closeFolderViewModal();
+        
+        document.getElementById('uploadForm').scrollIntoView({ behavior: 'smooth' });
+        
+        if (currentOpenFolderCategory && currentOpenFolderCategory !== 'All' && currentOpenFolderCategoryId) {
+            const categorySelect = document.getElementById('id_category');
+            categorySelect.value = currentOpenFolderCategoryId;
+        }
+    }
+
+    function triggerFolderRename() {
+        if (!currentOpenFolderCategoryId) return;
+        const newName = prompt("Enter a new name for this folder:", currentOpenFolderCategory);
+        if (newName && newName.trim() !== "") {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/folders/manage/';
+            
+            const csrfInput = document.getElementsByName('csrfmiddlewaretoken')[0].cloneNode(true);
+            form.appendChild(csrfInput);
+            
+            const actionInput = document.createElement('input');
+            actionInput.type = 'hidden';
+            actionInput.name = 'action';
+            actionInput.value = 'edit';
+            form.appendChild(actionInput);
+            
+            const idInput = document.createElement('input');
+            idInput.type = 'hidden';
+            idInput.name = 'category_id';
+            idInput.value = currentOpenFolderCategoryId;
+            form.appendChild(idInput);
+            
+            const nameInput = document.createElement('input');
+            nameInput.type = 'hidden';
+            nameInput.name = 'name';
+            nameInput.value = newName.trim();
+            form.appendChild(nameInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+
+    function triggerFolderDelete() {
+        if (!currentOpenFolderCategoryId) return;
+        const confirmDelete = confirm(`Are you sure you want to delete the folder "${currentOpenFolderCategory}"? All files in this folder will become Uncategorized.`);
+        if (confirmDelete) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/folders/manage/';
+            
+            const csrfInput = document.getElementsByName('csrfmiddlewaretoken')[0].cloneNode(true);
+            form.appendChild(csrfInput);
+            
+            const actionInput = document.createElement('input');
+            actionInput.type = 'hidden';
+            actionInput.name = 'action';
+            actionInput.value = 'delete';
+            form.appendChild(actionInput);
+            
+            const idInput = document.createElement('input');
+            idInput.type = 'hidden';
+            idInput.name = 'category_id';
+            idInput.value = currentOpenFolderCategoryId;
+            form.appendChild(idInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+
+    // ================== MANAGE FOLDERS MODAL FUNCTIONS ==================
+    function openManageFoldersModal() {
+        const modal = document.getElementById('manageFoldersModal');
+        const card = document.getElementById('manageFoldersModalCard');
+        
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-100', 'pointer-events-auto');
+        card.classList.remove('scale-95');
+        card.classList.add('scale-100');
+        
+        lucide.createIcons();
+    }
+
+    function closeManageFoldersModal() {
+        const modal = document.getElementById('manageFoldersModal');
+        const card = document.getElementById('manageFoldersModalCard');
+        
+        modal.classList.remove('opacity-100', 'pointer-events-auto');
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        card.classList.remove('scale-100');
+        card.classList.add('scale-95');
+    }
+
+    // ================== EXPIRATION TRACKER & CALENDAR SYNC & WEB TOASTS ==================
+    function getGoogleCalendarUrl(docName, expDateStr) {
+        const parts = expDateStr.split('-');
+        if (parts.length !== 3) return '#';
+        
+        const year = parts[0];
+        const month = parts[1];
+        const day = parts[2];
+        
+        const startDateStr = `${year}${month}${day}`;
+        
+        const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+        date.setDate(date.getDate() + 1);
+        
+        const nextYear = date.getFullYear();
+        const nextMonth = String(date.getMonth() + 1).padStart(2, '0');
+        const nextDay = String(date.getDate()).padStart(2, '0');
+        const endDateStr = `${nextYear}${nextMonth}${nextDay}`;
+        
+        const text = encodeURIComponent(`LifeVault: ${docName} Expires`);
+        const details = encodeURIComponent(`Reminder from LifeVault: your document "${docName}" expires on ${expDateStr}. Please renew it in time.`);
+        const dates = `${startDateStr}/${endDateStr}`;
+        
+        return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${dates}&details=${details}`;
+    }
+
+    function getDaysRemainingText(expDateStr) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        const parts = expDateStr.split('-');
+        const expDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        expDate.setHours(0, 0, 0, 0);
+        
+        const diffTime = expDate.getTime() - today.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        if (diffDays < 0) {
+            const days = Math.abs(diffDays);
+            return {
+                days: diffDays,
+                text: `Expired ${days} day${days !== 1 ? 's' : ''} ago`,
+                color: 'text-rose-600 font-bold bg-rose-50 border border-rose-100',
+                badge: 'Expired',
+                badgeColor: 'bg-rose-50 text-rose-700 border-rose-100'
+            };
+        } else if (diffDays === 0) {
+            return {
+                days: diffDays,
+                text: 'Expires Today!',
+                color: 'text-amber-600 font-bold bg-amber-50 border border-amber-100',
+                badge: 'Expiring',
+                badgeColor: 'bg-amber-50 text-amber-700 border-amber-100'
+            };
+        } else if (diffDays <= 30) {
+            return {
+                days: diffDays,
+                text: `Expires in ${diffDays} day${diffDays !== 1 ? 's' : ''}`,
+                color: 'text-amber-600 font-bold bg-amber-50 border border-amber-100',
+                badge: 'Expiring',
+                badgeColor: 'bg-amber-50 text-amber-700 border-amber-100'
+            };
+        } else {
+            if (diffDays > 365) {
+                const years = (diffDays / 365).toFixed(1);
+                return {
+                    days: diffDays,
+                    text: `Expires in ${years} years`,
+                    color: 'text-slate-500 font-medium bg-slate-50 border border-slate-100',
+                    badge: 'Active',
+                    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                };
+            }
+            const months = Math.floor(diffDays / 30);
+            if (months > 0) {
+                return {
+                    days: diffDays,
+                    text: `Expires in ${months} month${months !== 1 ? 's' : ''}`,
+                    color: 'text-slate-500 font-medium bg-slate-50 border border-slate-100',
+                    badge: 'Active',
+                    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                };
+            }
+            return {
+                days: diffDays,
+                text: `Expires in ${diffDays} days`,
+                color: 'text-slate-500 font-medium bg-slate-50 border border-slate-100',
+                badge: 'Active',
+                badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-100'
+            };
+        }
+    }
+
+    function openExpirationTracker() {
+        const listContainer = document.getElementById('expiration_tracker_list');
+        listContainer.innerHTML = "";
+        
+        const rows = document.querySelectorAll('.document-row');
+        const documents = [];
+        
+        rows.forEach(row => {
+            const expDateStr = row.dataset.expirationDate;
+            if (expDateStr) {
+                const docName = row.querySelector('td:nth-child(1)').innerText;
+                const catName = row.querySelector('td:nth-child(2)').innerText.trim();
+                
+                const editBtn = row.querySelector('button[onclick^="openEditModal"]');
+                const docId = editBtn ? editBtn.getAttribute('onclick').match(/'([^']+)'/)[1] : "";
+                
+                const parts = expDateStr.split('-');
+                const expDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                
+                documents.push({
+                    id: docId,
+                    name: docName,
+                    category: catName,
+                    expirationDate: expDateStr,
+                    expDateObj: expDate
+                });
+            }
+        });
+        
+        documents.sort((a, b) => a.expDateObj - b.expDateObj);
+        
+        documents.forEach(doc => {
+            const trackerInfo = getDaysRemainingText(doc.expirationDate);
+            const calUrl = getGoogleCalendarUrl(doc.name, doc.expirationDate);
+            
+            const docItem = document.createElement('div');
+            docItem.className = "flex flex-col sm:flex-row sm:items-center justify-between p-3.5 border border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 rounded-xl transition-all gap-4";
+            
+            docItem.innerHTML = `
+                <div class="flex items-start gap-3 min-w-0">
+                    <div class="bg-blue-50 text-blue-500 p-2.5 rounded-lg shrink-0 mt-0.5">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h4 class="font-bold text-sm text-slate-800 truncate max-w-[220px]">${doc.name}</h4>
+                        <div class="flex flex-wrap items-center gap-2 mt-1">
+                            <span class="text-[10px] font-semibold bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">${doc.category}</span>
+                            <span class="text-[10px] text-slate-400">Expires: ${doc.expirationDate}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 self-stretch sm:self-auto border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+                    <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${trackerInfo.color}">${trackerInfo.text}</span>
+                    <a href="${calUrl}" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 px-3 py-2 rounded-lg hover:bg-blue-100 transition-all shrink-0" title="Sync with Google Calendar">
+                        <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Google Calendar
+                    </a>
+                </div>
+            `;
+            listContainer.appendChild(docItem);
+        });
+        
+        if (documents.length === 0) {
+            listContainer.innerHTML = `
+                <div class="py-12 text-center text-slate-400 flex flex-col items-center justify-center gap-2">
+                    <i data-lucide="calendar" class="w-8 h-8 text-slate-300"></i>
+                    <p class="text-sm">No documents have expiration dates registered.</p>
+                </div>
+            `;
+        }
+
+        const modal = document.getElementById('expirationTrackerModal');
+        const card = document.getElementById('expirationTrackerModalCard');
+        
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-100', 'pointer-events-auto');
+        card.classList.remove('scale-95');
+        card.classList.add('scale-100');
+        
+        lucide.createIcons();
+    }
+
+    function closeExpirationTrackerModal() {
+        const modal = document.getElementById('expirationTrackerModal');
+        const card = document.getElementById('expirationTrackerModalCard');
+        
+        modal.classList.remove('opacity-100', 'pointer-events-auto');
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        card.classList.remove('scale-100');
+        card.classList.add('scale-95');
+    }
+
+    function showToastNotification(message, type = 'warning') {
+        const container = document.getElementById('toastNotificationContainer');
+        const toast = document.createElement('div');
+        toast.className = "flex items-start gap-3 p-4 bg-white border border-slate-200 rounded-xl shadow-lg pointer-events-auto transform translate-x-full transition-all duration-500 ease-out max-w-sm w-full";
+        
+        let iconHtml = '<i data-lucide="bell" class="w-5 h-5 text-blue-500"></i>';
+        let bgIconClass = 'bg-blue-50';
+        if (type === 'danger') {
+            iconHtml = '<i data-lucide="alert-octagon" class="w-5 h-5 text-rose-500"></i>';
+            bgIconClass = 'bg-rose-50';
+        } else if (type === 'warning') {
+            iconHtml = '<i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500"></i>';
+            bgIconClass = 'bg-amber-50';
+        }
+        
+        toast.innerHTML = `
+            <div class="${bgIconClass} p-2 rounded-lg shrink-0 mt-0.5">
+                ${iconHtml}
+            </div>
+            <div class="flex-1 space-y-1">
+                <h4 class="font-bold text-xs text-slate-800 uppercase tracking-wider">Vault Reminder</h4>
+                <p class="text-xs text-slate-600 leading-relaxed">${message}</p>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 rounded p-0.5 shrink-0 self-start hover:bg-slate-50 transition-all">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+        `;
+        
+        container.appendChild(toast);
+        lucide.createIcons();
+        
+        setTimeout(() => {
+            toast.classList.remove('translate-x-full');
+            toast.classList.add('translate-x-0');
+        }, 50);
+        
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.classList.remove('translate-x-0');
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 550);
+            }
+        }, 8000);
+    }
+
+    function checkExpirationsAndNotify() {
+        const rows = document.querySelectorAll('.document-row');
+        let expiredCount = 0;
+        let expiringCount = 0;
+        
+        rows.forEach(row => {
+            const expDateStr = row.dataset.expirationDate;
+            if (expDateStr) {
+                const info = getDaysRemainingText(expDateStr);
+                if (info.days < 0) {
+                    expiredCount++;
+                } else if (info.days <= 30) {
+                    expiringCount++;
+                }
+            }
+        });
+        
+        if (expiredCount > 0 && expiringCount > 0) {
+            showToastNotification(`You have ${expiredCount} expired document${expiredCount !== 1 ? 's' : ''} and ${expiringCount} expiring soon. Please review and renew them!`, 'danger');
+        } else if (expiredCount > 0) {
+            showToastNotification(`You have ${expiredCount} expired document${expiredCount !== 1 ? 's' : ''} in your vault. Action required.`, 'danger');
+        } else if (expiringCount > 0) {
+            showToastNotification(`You have ${expiringCount} document${expiringCount !== 1 ? 's' : ''} expiring within the next 30 days.`, 'warning');
+        }
+    }
+
+    function filterDocumentsList(query) {
+        const normalizedQuery = query.toLowerCase().trim();
+        const rows = document.querySelectorAll('.document-row');
+        let visibleCount = 0;
+        
+        rows.forEach(row => {
+            const docName = row.querySelector('td:nth-child(1)').innerText.toLowerCase();
+            const catName = row.querySelector('td:nth-child(2)').innerText.toLowerCase();
+            const expDate = row.querySelector('td:nth-child(3)').innerText.toLowerCase();
+            const status = row.querySelector('td:nth-child(4)').innerText.toLowerCase();
+            
+            if (docName.includes(normalizedQuery) || catName.includes(normalizedQuery) || expDate.includes(normalizedQuery) || status.includes(normalizedQuery)) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        let emptySearchRow = document.getElementById('empty-search-row');
+        if (visibleCount === 0) {
+            if (!emptySearchRow) {
+                const tbody = document.querySelector('table tbody');
+                emptySearchRow = document.createElement('tr');
+                emptySearchRow.id = 'empty-search-row';
+                emptySearchRow.innerHTML = `
+                    <td colspan="5" class="py-8 text-center text-slate-400 text-sm">No documents match your search.</td>
+                `;
+                tbody.appendChild(emptySearchRow);
+            } else {
+                emptySearchRow.style.display = '';
+            }
+        } else if (emptySearchRow) {
+            emptySearchRow.style.display = 'none';
+        }
+    }
+
+    function triggerSearchClick() {
+        const query = document.getElementById('globalSearchInput').value;
+        filterDocumentsList(query);
+        
+        const tableContainer = document.getElementById('document-table-container');
+        if (tableContainer) {
+            tableContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    initOrganizer();
+    checkExpirationsAndNotify();
+    lucide.createIcons();
+    </script>
+</body>
+</html>

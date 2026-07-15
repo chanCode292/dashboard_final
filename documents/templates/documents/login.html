@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeVault - Access Secure Vault</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            background-color: #f4f6f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: #333;
+        }
+        .card {
+            background: #ffffff;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 420px;
+        }
+        .header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 1.75rem;
+            color: #1e293b;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .header p {
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+        .alert {
+            padding: 0.75rem;
+            background-color: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            margin-bottom: 1.25rem;
+        }
+        .alert-success {
+            background-color: #dcfce7;
+            border: 1px solid #86efac;
+            color: #166534;
+        }
+        form p {
+            margin-bottom: 1.25rem;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 0.5rem;
+        }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            transition: border-color 0.2s, background-color 0.2s;
+            background: #f8fafc;
+        }
+        input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: #fff;
+        }
+        .btn {
+            width: 100%;
+            padding: 0.85rem;
+            background: #1e293b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            transition: background 0.2s;
+        }
+        .btn:hover {
+            background: #0f172a;
+        }
+        .footer-link {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+        .footer-link a {
+            color: #3b82f6;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .footer-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">
+        <h1>LifeVault</h1>
+        <p>Sign in to access your document pipeline</p>
+    </div>
+
+    <!-- Handles dynamic alert notifications (e.g., dynamic validation messages from Django forms) -->
+    {% if form.errors %}
+        <div class="alert">
+            Your username and password didn't match. Please try again.
+        </div>
+    {% endif %}
+
+    <!-- Handles messaging relays sent from the account registration redirection -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-success">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+
+        <p>
+            <label for="id_username">Username</label>
+            <input type="text" name="username" autofocus required id="id_username" placeholder="Enter username">
+        </p>
+
+        <p>
+            <label for="id_password">Password</label>
+            <input type="password" name="password" required id="id_password" placeholder="Enter password">
+        </p>
+
+        <button type="submit" class="btn">Sign In</button>
+    </form>
+
+    <div class="footer-link">
+        Don't have an account yet? <a href="{% url 'register' %}">Create Account</a>
+    </div>
+</div>
+
+</body>
+</html>

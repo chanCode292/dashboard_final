@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeVault - Create Account</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #f4f6f9; display: flex; align-items: center; justify-content: center; min-height: 100vh; color: #333; }
+        .card { background: #ffffff; padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); width: 100%; max-width: 420px; }
+        .header { margin-bottom: 2rem; text-align: center; }
+        .header h1 { font-size: 1.75rem; color: #1e293b; font-weight: 700; margin-bottom: 0.5rem; }
+        .header p { color: #64748b; font-size: 0.875rem; }
+        form p { margin-bottom: 1.25rem; }
+        label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.25rem; }
+        input { width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; transition: border-color 0.2s; background: #f8fafc; }
+        input:focus { outline: none; border-color: #3b82f6; background: #fff; }
+        .helptext { display: none; }
+        .errorlist { color: #dc2626; font-size: 0.8rem; margin-top: 0.25rem; list-style-type: none; padding-left: 0; }
+        .btn { width: 100%; padding: 0.85rem; background: #1e293b; color: white; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; margin-top: 1rem; transition: background 0.2s; }
+        .btn:hover { background: #0f172a; }
+        .footer-link { text-align: center; margin-top: 1.5rem; font-size: 0.85rem; color: #64748b; }
+        .footer-link a { color: #3b82f6; text-decoration: none; font-weight: 500; }
+        .footer-link a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">
+        <h1>LifeVault</h1>
+        <p>Create your secure account vault</p>
+    </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="errorlist">
+                {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+        {% endif %}
+
+        {% for field in form %}
+            <p>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    <span class="errorlist" style="display:block; margin-top:4px;">{{ field.errors.0 }}</span>
+                {% endif %}
+            </p>
+        {% endfor %}
+
+        <button type="submit" class="btn">Register Account</button>
+    </form>
+
+    <div class="footer-link">
+        Already have an account? <a href="{% url 'login' %}">Log In</a>
+    </div>
+</div>
+
+</body>
+</html>
